@@ -148,9 +148,12 @@ function table(){
 }
 const tableHtml=(rows,full)=>`<div class="wrap"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th>${full?'<th>GF</th><th>GA</th>':''}<th>GD</th><th>Pts</th></tr>${rows.map((x,i)=>`<tr${i===0&&x.p?' class="lead"':''}><td>${i+1}</td><td>${tl(x.t)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td>${full?`<td>${x.gf}</td><td>${x.ga}</td>`:''}<td>${x.gf-x.ga>0?'+':''}${x.gf-x.ga}</td><td class="pts">${x.pts}</td></tr>`).join('')}</table></div>`;
 
-const tg=p=>S.matches.reduce((n,m)=>n+(m.sc||[]).filter(x=>x.p===p.id).length,0);
-const gview=m=>{const g=(m.sc||[]).map(x=>({x,p:S.players.find(p=>p.id===x.p)})).filter(o=>o.p);if(!g.length)return'';const li=h=>g.filter(o=>(o.p.t===m.h)===h).map(o=>`<div>⚽ ${esc(o.p.name)}${o.x.min?' '+esc(o.x.min)+"'":''}</div>`).join('');return`<div class="vs" style="margin-top:10px;font-size:12px;color:#5e512c"><div>${li(true)}</div><div></div><div style="text-align:right">${li(false)}</div></div>`};
-const gedit=m=>{const ps=S.players.filter(p=>p.t===m.h||p.t===m.a),sc=m.sc||[];return`<div style="border-top:1px dashed #ece3c6;padding-top:10px;margin-top:4px"><div class="hint" style="margin-bottom:6px">⚽ Goal scorers (${sc.length} of ${(+m.hs||0)+(+m.as||0)} goals listed)</div>${sc.map((x,i)=>`<div class="row c"><select data-g="${m.id}|${i}|p">${ps.map(p=>`<option value="${p.id}"${p.id===x.p?' selected':''}>${esc(p.name)} (${esc(T(p.t).name)})</option>`).join('')}</select><input data-g="${m.id}|${i}|min" value="${esc(x.min)}" placeholder="Minute" class="n" style="flex:0"><button class="btn x s" data-a="delg" data-id="${m.id}" data-i="${i}" style="flex:0">Remove</button></div>`).join('')}<button class="btn o s" data-a="addg" data-id="${m.id}">Add goal scorer</button></div>`};
+const ap=id=>S.players.find(p=>p.id===id);
+const asOpts=(m,x)=>{const sp=ap(x.p);return'<option value="">No assist</option>'+S.players.filter(q=>sp&&q.t===sp.t&&q.id!==x.p).map(q=>`<option value="${q.id}"${q.id===x.as?' selected':''}>${esc(q.name)}</option>`).join('')};
+const cnt=(f)=>p=>S.matches.reduce((n,m)=>n+(m.sc||[]).filter(f(p)).length,0);
+const tg=cnt(p=>x=>x.p===p.id&&!x.og),ta=cnt(p=>x=>x.as===p.id&&!x.og),to=cnt(p=>x=>x.p===p.id&&x.og);
+const gview=m=>{const g=(m.sc||[]).map(x=>({x,p:ap(x.p)})).filter(o=>o.p);if(!g.length)return'';const li=h=>g.filter(o=>(o.x.og?o.p.t===m.a:o.p.t===m.h)===h).map(o=>`<div>⚽ ${esc(o.p.name)}${o.x.og?' (OG)':''}${o.x.min?' '+esc(o.x.min)+"'":''}${!o.x.og&&o.x.as&&ap(o.x.as)?' <span style="color:#8b805e">(assist '+esc(ap(o.x.as).name)+')</span>':''}</div>`).join('');return`<div class="vs" style="margin-top:10px;font-size:12px;color:#5e512c"><div>${li(true)}</div><div></div><div style="text-align:right">${li(false)}</div></div>`};
+const gedit=m=>{const ps=S.players.filter(p=>p.t===m.h||p.t===m.a),sc=m.sc||[];return`<div style="border-top:1px dashed #ece3c6;padding-top:10px;margin-top:4px"><div class="hint" style="margin-bottom:6px">⚽ Goal scorers (${sc.length} of ${(+m.hs||0)+(+m.as||0)} goals listed)</div>${sc.map((x,i)=>`<div class="row c"><select data-g="${m.id}|${i}|p">${ps.map(p=>`<option value="${p.id}"${p.id===x.p?' selected':''}>${esc(p.name)} (${esc(T(p.t).name)})</option>`).join('')}</select><select data-g="${m.id}|${i}|og"><option value="">Goal</option><option value="1"${x.og?' selected':''}>Own goal</option></select>${x.og?'':`<select data-g="${m.id}|${i}|as">${asOpts(m,x)}</select>`}<input data-g="${m.id}|${i}|min" value="${esc(x.min)}" placeholder="Minute" class="n" style="flex:0"><button class="btn x s" data-a="delg" data-id="${m.id}" data-i="${i}" style="flex:0">Remove</button></div>`).join('')}<button class="btn o s" data-a="addg" data-id="${m.id}">Add goal scorer</button></div>`};
 function matchCard(m,v){
   if(admin&&!v)return`<div class="mc"><div class="row c">${inp(`matches|${m.id}|round`,m.round,'number','n')}${inp(`matches|${m.id}|date`,m.date,'date')}${inp(`matches|${m.id}|time`,m.time,'time')}<input data-c="matches|${m.id}|venue" value="${esc(m.venue)}" placeholder="Stadium name"></div>
   <div class="row c">${sel(`matches|${m.id}|h`,m.h)}${inp(`matches|${m.id}|hs`,m.hs,'number','n')}<span style="flex:0;min-width:0">-</span>${inp(`matches|${m.id}|as`,m.as,'number','n')}${sel(`matches|${m.id}|a`,m.a)}<button class="btn x s" data-a="delm" data-id="${m.id}" style="flex:0">Delete</button></div>${gedit(m)}</div>`;
@@ -176,23 +179,23 @@ overview(){
 standings(){return`<h2>Standing</h2>${tableHtml(table(),true)}<p class="hint">Ranked by points, then goal difference, then goals scored. Win 3, draw 1, loss 0.</p>`},
 fixtures(){
   const rs=[...new Set(S.matches.map(m=>+m.round||1))].sort((a,b)=>a-b);
-  return`<h2>Fixtures</h2>${admin?'<p><button class="btn" data-a="addm">Add match</button></p>':''}${rs.length?rs.map(r=>`<div class="hint" style="margin:14px 0 6px">${ROUND_NAMES[r]||'Round '+r}</div>${S.matches.filter(m=>(+m.round||1)===r).map(m=>matchCard(m)).join('')}`).join(''):'<div class="empty">No matches yet.</div>'}`;
+  return`<h2>Fixtures</h2>${admin?'<p class="row"><button class="btn" data-a="addm">Add match</button><button class="btn o" data-a="genm">Add missing fixtures</button></p>':''}${rs.length?rs.map(r=>`<div class="hint" style="margin:14px 0 6px">${ROUND_NAMES[r]||'Round '+r}</div>${S.matches.filter(m=>(+m.round||1)===r).map(m=>matchCard(m)).join('')}`).join(''):'<div class="empty">No matches yet.</div>'}`;
 },
 players(){
-  const ps=S.players.filter(p=>!pf||p.t===pf).sort((a,b)=>tg(b)-tg(a)||b.a-a.a||a.name.localeCompare(b.name));
+  const ps=S.players.filter(p=>!pf||p.t===pf).sort((a,b)=>tg(b)-tg(a)||ta(b)-ta(a)||a.name.localeCompare(b.name));
   const filt=`<select id="pf" style="max-width:220px"><option value="">All teams</option>${S.teams.map(t=>`<option value="${t.id}"${t.id===pf?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
-  const rows=ps.map(p=>admin?`<tr><td>${inp(`players|${p.id}|no`,p.no,'text','n')}</td><td><div class="row c" style="flex-wrap:nowrap;margin:0">${av(p)}${inp(`players|${p.id}|name`,p.name)}<label class="btn o s" style="flex:0;min-width:0">📷<input type="file" accept="image/*" data-pimg="${p.id}" hidden></label>${p.ph?`<button class="btn x s" data-a="rmph" data-id="${p.id}" style="flex:0;min-width:0">✕</button>`:''}</div></td><td>${sel(`players|${p.id}|t`,p.t)}</td><td>${inp(`players|${p.id}|pos`,p.pos,'text','n')}</td><td><span class="gt">${tg(p)}</span></td>${['a','y','r'].map(k=>`<td>${inp(`players|${p.id}|${k}`,p[k],'number','n')}</td>`).join('')}<td><button class="btn x s" data-a="delp" data-id="${p.id}">Delete</button></td></tr>`
-    :`<tr><td>${esc(p.no)}</td><td><span class="pl">${av(p)}${esc(p.name)}</span></td><td>${tl(T(p.t))}</td><td>${esc(p.pos)}</td><td class="pts">${tg(p)}</td><td>${p.a}</td><td>${p.y}</td><td>${p.r}</td></tr>`).join('');
-  return`<h2>Players statistics</h2>${admin?'<p class="hint">The Goals column is counted automatically from the goal scorers you add in Fixtures.</p>':''}<div class="row c">${filt}${admin?'<button class="btn" data-a="addp" style="flex:0;white-space:nowrap">Add player</button>':''}</div>
-  <div class="wrap"><table><tr><th>No</th><th>Player</th><th>Team</th><th>Pos</th><th>Goals</th><th>Assists</th><th>Yellow</th><th>Red</th>${admin?'<th></th>':''}</tr>${rows||`<tr><td colspan="9" class="empty">No players yet.</td></tr>`}</table></div>
-  ${admin?`<h2>Bulk add players</h2><div class="card"><p class="hint">One player per line: Name, Number, Position, Team, Assists. Only the name is required. If the team is missing or does not match, the team below is used.</p>
+  const rows=ps.map(p=>admin?`<tr><td>${inp(`players|${p.id}|no`,p.no,'text','n')}</td><td><div class="row c" style="flex-wrap:nowrap;margin:0">${av(p)}${inp(`players|${p.id}|name`,p.name)}<label class="btn o s" style="flex:0;min-width:0">📷<input type="file" accept="image/*" data-pimg="${p.id}" hidden></label>${p.ph?`<button class="btn x s" data-a="rmph" data-id="${p.id}" style="flex:0;min-width:0">✕</button>`:''}</div></td><td>${sel(`players|${p.id}|t`,p.t)}</td><td>${inp(`players|${p.id}|pos`,p.pos,'text','n')}</td><td><span class="gt">${tg(p)}</span></td><td><span class="gt">${ta(p)}</span></td><td><span class="gt">${to(p)}</span></td>${['y','r'].map(k=>`<td>${inp(`players|${p.id}|${k}`,p[k],'number','n')}</td>`).join('')}<td><button class="btn x s" data-a="delp" data-id="${p.id}">Delete</button></td></tr>`
+    :`<tr><td>${esc(p.no)}</td><td><span class="pl">${av(p)}${esc(p.name)}</span></td><td>${tl(T(p.t))}</td><td>${esc(p.pos)}</td><td class="pts">${tg(p)}</td><td>${ta(p)}</td><td>${to(p)}</td><td>${p.y}</td><td>${p.r}</td></tr>`).join('');
+  return`<h2>Players statistics</h2>${admin?'<p class="hint">The Goals, Assists and OG (own goals) are counted automatically from the goal scorers you add in Fixtures.</p>':''}<div class="row c">${filt}${admin?'<button class="btn" data-a="addp" style="flex:0;white-space:nowrap">Add player</button>':''}</div>
+  <div class="wrap"><table><tr><th>No</th><th>Player</th><th>Team</th><th>Pos</th><th>Goals</th><th>Assists</th><th>OG</th><th>Yellow</th><th>Red</th>${admin?'<th></th>':''}</tr>${rows||`<tr><td colspan="10" class="empty">No players yet.</td></tr>`}</table></div>
+  ${admin?`<h2>Bulk add players</h2><div class="card"><p class="hint">One player per line: Name, Number, Position, Team. Only the name is required. If the team is missing or does not match, the team below is used.</p>
   <div class="row"><select id="bteam">${S.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
-  <textarea id="bt" placeholder="Ali Khan, 9, FW&#10;Sam Lee, 1, GK, U9 Eagles&#10;Jon Tan, 7, MF, U9 Lions, 1"></textarea><p><button class="btn" data-a="bulk">Add players</button></p></div>`:''}`;
+  <textarea id="bt" placeholder="Ali Khan, 9, FW&#10;Sam Lee, 1, GK, U9 Eagles&#10;Jon Tan, 7, MF, U9 Lions"></textarea><p><button class="btn" data-a="bulk">Add players</button></p></div>`:''}`;
 },
 teams(){
-  return`<h2>Teams</h2><div class="teams">${S.teams.map(t=>{const ps=S.players.filter(p=>p.t===t.id).sort((a,b)=>(+a.no||99)-(+b.no||99));
+  return`<h2>Teams</h2>${admin?'<p><button class="btn" data-a="addt">Add team</button></p>':''}<div class="teams">${S.teams.map(t=>{const ps=S.players.filter(p=>p.t===t.id).sort((a,b)=>(+a.no||99)-(+b.no||99));
     return`<div class="card"><div class="row c" style="flex-wrap:nowrap">${tl(t,true)}${admin?`<input data-c="teams|${t.id}|name" value="${esc(t.name)}">`:`<b>${esc(t.name)}</b>`}</div>
-    ${admin?`<div class="row"><label class="btn o s" style="text-align:center">Upload logo<input type="file" accept="image/*" data-logo="${t.id}" hidden></label>${t.logo?`<button class="btn o s" data-a="rmlogo" data-id="${t.id}">Remove logo</button>`:''}</div>`:''}
+    ${admin?`<div class="row"><label class="btn o s" style="text-align:center">Upload logo<input type="file" accept="image/*" data-logo="${t.id}" hidden></label>${t.logo?`<button class="btn o s" data-a="rmlogo" data-id="${t.id}">Remove logo</button>`:''}<button class="btn x s" data-a="delt" data-id="${t.id}">Delete team</button></div>`:''}
     <ul>${ps.length?ps.map(p=>`<li>${av(p)}<span>${esc(p.no?'#'+p.no+' ':'')}${esc(p.name)}</span><span style="margin-left:auto">${esc(p.pos)}</span></li>`).join(''):'<li>No players yet</li>'}</ul></div>`}).join('')}</div>`;
 }};
 
@@ -257,14 +260,17 @@ document.addEventListener('click',e=>{
   if(a==='addg'){const m=S.matches.find(x=>x.id===id),p=S.players.find(x=>x.t===m.h||x.t===m.a);if(!p){alert('Add players to these teams first.');return}(m.sc=m.sc||[]).push({p:p.id,min:''});save()}
   if(a==='delg'){S.matches.find(x=>x.id===id).sc.splice(+b.dataset.i,1);save()}
   if(a==='delm'&&confirm('Delete this match?')){S.matches=S.matches.filter(m=>m.id!==id);save()}
+  if(a==='addt'){S.teams.push({id:uid(),name:'New team',logo:''});save();return}
+  if(a==='delt'){if(S.teams.length<=2){msg('A tournament needs at least 2 teams.',0);return}if(confirm('Delete this team, its players and all its matches?')){S.players=S.players.filter(p=>p.t!==id);S.matches=S.matches.filter(m=>m.h!==id&&m.a!==id);S.teams=S.teams.filter(t=>t.id!==id);if(pf===id)pf='';save()}return}
+  if(a==='genm'){const mr=Math.max(1,...S.matches.map(m=>+m.round||1))+1;let n=0;S.teams.forEach((x,i)=>S.teams.slice(i+1).forEach(y=>{if(!S.matches.some(m=>(m.h===x.id&&m.a===y.id)||(m.h===y.id&&m.a===x.id))){S.matches.push({id:uid(),round:mr,h:x.id,a:y.id,date:'',time:'',venue:'',hs:'',as:'',sc:[]});n++}}));if(n)save();else msg('Every team already plays every other team.',1);return}
   if(a==='addp'){S.players.push({id:uid(),t:pf||S.teams[0].id,name:'New player',no:'',pos:'',g:0,a:0,y:0,r:0});save()}
-  if(a==='delp'&&confirm('Delete this player?')){S.players=S.players.filter(p=>p.id!==id);S.matches.forEach(m=>m.sc=(m.sc||[]).filter(x=>x.p!==id));save()}
+  if(a==='delp'&&confirm('Delete this player?')){S.players=S.players.filter(p=>p.id!==id);S.matches.forEach(m=>{m.sc=(m.sc||[]).filter(x=>x.p!==id);m.sc.forEach(x=>{if(x.as===id)x.as=''})});save()}
   if(a==='rmlogo'){if(id==='main')S.logo='';else T(id).logo='';save()}
   if(a==='bulk'){
     const tm=$('#bteam').value;
     $('#bt').value.split('\n').forEach(l=>{const p=l.split(/[,\t]/).map(x=>x.trim());if(!p[0])return;
       const t=S.teams.find(x=>x.name.toLowerCase()===(p[3]||'').toLowerCase());
-      S.players.push({id:uid(),t:t?t.id:tm,name:p[0],no:p[1]||'',pos:p[2]||'',g:0,a:+p[4]||0,y:0,r:0})});
+      S.players.push({id:uid(),t:t?t.id:tm,name:p[0],no:p[1]||'',pos:p[2]||'',g:0,a:0,y:0,r:0})});
     save();
   }
   if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));l.download='data.json';l.click()}
@@ -278,7 +284,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.pimg){const pid=el.dataset.pimg;pimg(el.files[0],d=>{const o=S.players.find(x=>x.id===pid);if(o){o.ph=d;save()}});return}
   if(el.dataset.logo){const id=el.dataset.logo;img(el.files[0],d=>{if(id==='main')S.logo=d;else T(id).logo=d;save()});return}
   if(el.id==='imp'){const f=el.files[0];if(f)f.text().then(t=>{try{S=JSON.parse(t);save()}catch(x){alert('That file is not a valid data.json.')}});return}
-  if(el.dataset.g){const[mi,i,f]=el.dataset.g.split('|');S.matches.find(x=>x.id===mi).sc[+i][f]=el.value;save();return}
+  if(el.dataset.g){const[mi,i,f]=el.dataset.g.split('|');const o=S.matches.find(x=>x.id===mi).sc[+i];if(f==='og'){o.og=el.value==='1';if(o.og)o.as=''}else{o[f]=el.value;if(f==='p')o.as=''}save();return}
   const c=el.dataset.c;if(!c)return;
   const[k,id,f]=c.split('|');let v=el.value;
   if(el.type==='number')v=v===''?'':Math.max(0,+v);
